@@ -16,6 +16,9 @@ It fetches data from a public REST API, stores raw JSON locally, processes and e
 - │ ├─ raw/ # raw API responses 
 - │ ├─ processed/ # cleaned & transformed data (parquet)
 - ├─ reports/ # analytics and my reports 
+- ├─ docker-compose.yml         # Docker configuration for PostgreSQL
+- ├─ Makefile                     # Automation script for common tasks
+- ├─ prefect_flow.py              # Orchestration with Prefect
 - ├─ screenshots/ 
 - ├─ screenshots/ # screenshots of the completed task 
 - ├─ README.md
@@ -23,6 +26,9 @@ It fetches data from a public REST API, stores raw JSON locally, processes and e
 
 ## 🔧 Tools & Libraries
 - Python 3.10+
+- Docker Compose (for isolated PostgreSQL database)
+- Prefect (for pipeline orchestration)
+- Makefile (for automation)
 - `requests` (API integration)
 - `pandas` (data processing)
 - `pyarrow` (Parquet support)
@@ -42,14 +48,43 @@ It fetches data from a public REST API, stores raw JSON locally, processes and e
 5. **Export** → save analytics results into `/reports/analytics_report.json`  
 
 ## ▶️ How to Run
-1. Install dependencies:
-     ```bash
-       pip install -r requirements.txt
+1. Configure Database: Edit pipeline/config.py with your database credentials.
 
-2. Or manually: 
+2. Install Dependencies: Ensure you have Python and docker-compose installed. Then, install the required libraries:
 
-       pip install requests pandas pyarrow sqlalchemy psycopg2)
+pip install -r requirements.txt
 
+3. Run with Makefile: Use the Makefile to easily manage the project:
+
+- Start the full cycle: Runs the database, executes the pipeline, and stops the database afterward.
+  ```bash
+   make all
+
+- Run the pipeline: Executes the Prefect flow.
+  ```bash
+    make run
+
+
+- Start the database container:
+  ```bash
+   make docker-up
+
+- Stop the database container:
+  ```bash
+   make docker-down
+
+- Clean generated files:
+  ```bash
+   make clean
+
+
+4. Run with Prefect:
+
+You can also run the flow directly with the Prefect CLI:
+  ```bash
+    prefect flow run ./prefect_flow.py
+
+  ```
 ## Configure your database in pipeline/config.py:
     
             DB_CONFIG = {
@@ -79,13 +114,13 @@ It fetches data from a public REST API, stores raw JSON locally, processes and e
         python -m pipeline --step analytics
         python -m pipeline --step report
 
-## Example Output:
+### Example Output:
     Raw data → data/raw/2025-09-12/response.json
     Processed data → data/processed/2025-09-12/data.parquet
     Database → PostgreSQL table posts
     Report → reports/analytics_report.json
 
-## Example report:
+### Example report:
 
 1.    ```Json 
         {
@@ -98,11 +133,11 @@ It fetches data from a public REST API, stores raw JSON locally, processes and e
         }
 
 ## Screenshots
-1. ![img.png](screenshots%2Fimg.png)
+1. ![img_1.png](screenshots%2Fimg_1.png)
 
-2. ![Знімок екрана 2025-09-13 195559.png](screenshots%2F%D0%97%D0%BD%D1%96%D0%BC%D0%BE%D0%BA%20%D0%B5%D0%BA%D1%80%D0%B0%D0%BD%D0%B0%202025-09-13%20195559.png)
+2. ![img_2.png](screenshots%2Fimg_2.png)
 
-3. ![img_1.png](screenshots%2Fimg_1.png)
+3. ![img_3.png](screenshots%2Fimg_3.png)
 
 ## Report 
 [analytics_report.json](reports%2Fanalytics_report.json)
