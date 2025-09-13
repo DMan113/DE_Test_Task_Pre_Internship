@@ -1,0 +1,26 @@
+{
+    "average_word_count": 23.85,
+    "unique_user_count": 10,
+    "top_5_users_by_avg_word_count": [
+        {
+            "user_id": 4,
+            "avg_words": 27.7
+        },
+        {
+            "user_id": 1,
+            "avg_words": 25.4
+        },
+        {
+            "user_id": 2,
+            "avg_words": 24.0
+        },
+        {
+            "user_id": 8,
+            "avg_words": 23.8
+        },
+        {
+            "user_id": 5,
+            "avg_words": 23.7
+        }
+    ]
+}

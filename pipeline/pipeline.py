@@ -11,7 +11,7 @@ import argparse
 import logging
 
 try:
-    from DE_Test_Task_Pre_Inteship.pipeline.config import (
+    from DE_Test_Task_Pre_Internship.pipeline.config import (
         DB_CONFIG, API_URL, TABLE_NAME, REPORT_NAME, RAW_DIR, PROCESSED_DIR
     )
 except ImportError:
