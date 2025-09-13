@@ -11,7 +11,9 @@ import argparse
 import logging
 
 try:
-    from DE_Test_Task_Pre_Inteship.pipeline.config import DB_CONFIG, API_URL, TABLE_NAME, REPORT_NAME, RAW_DIR, PROCESSED_DIR
+    from DE_Test_Task_Pre_Inteship.pipeline.config import (
+        DB_CONFIG, API_URL, TABLE_NAME, REPORT_NAME, RAW_DIR, PROCESSED_DIR
+    )
 except ImportError:
     print("Error: config.py file not found.")
     print("Please create a config.py file and fill it with the data from the example in the README.")
@@ -26,7 +28,8 @@ logger = logging.getLogger(__name__)
 
 
 # --- 1. Data Acquisition (Extract) ---
-def extract_data(api_url):
+
+def extract_data(api_url, file_path):
     """
     Fetches data from a REST API and saves it in a raw JSON file.
     """
@@ -39,11 +42,7 @@ def extract_data(api_url):
         logger.error(f"Error loading data from API: {e}")
         return None
 
-    today_str = datetime.now().strftime('%Y-%m-%d')
-    raw_dir = os.path.join(RAW_DIR, today_str)
-    os.makedirs(raw_dir, exist_ok=True)
-    file_path = os.path.join(raw_dir, 'response.json')
-
+    # The path provided as an argument instead of creating it
     with open(file_path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
 
@@ -52,7 +51,8 @@ def extract_data(api_url):
 
 
 # --- 2. Data Processing (Transform) ---
-def transform_data(raw_file_path):
+
+def transform_data(raw_file_path, processed_file_path):
     """
     Reads the raw data, processes it, and saves it as a Parquet file.
     """
@@ -79,17 +79,12 @@ def transform_data(raw_file_path):
     # Add a calculated field: word count of the body
     df['word_count'] = df['body'].apply(lambda x: len(str(x).split()))
 
-    # Save the processed data in Parquet format
-    today_str = datetime.now().strftime('%Y-%m-%d')
-    processed_dir = os.path.join(PROCESSED_DIR, today_str)
-    os.makedirs(processed_dir, exist_ok=True)
-    parquet_path = os.path.join(processed_dir, 'data.parquet')
-
+    # The path provided as an argument
     table = pa.Table.from_pandas(df)
-    pq.write_table(table, parquet_path)
+    pq.write_table(table, processed_file_path)
 
-    logger.info(f"The processed data is saved in {parquet_path}")
-    return parquet_path
+    logger.info(f"The processed data is saved in {processed_file_path}")
+    return processed_file_path
 
 
 # --- 3. Save to Database (Load) ---
@@ -196,19 +191,16 @@ def run_analytics():
 
 
 # --- 5. Export Report ---
-def export_report(analytics_results, report_name=REPORT_NAME):
+def export_report(analytics_results, report_file_path):
     """
     Saves the analytics results to a JSON file.
     """
-    reports_dir = '../reports'
-    os.makedirs(reports_dir, exist_ok=True)
-    file_path = os.path.join(reports_dir, report_name)
-
+    # The path provided as an argument
     logger.info("Step 5: Report generation...")
-    with open(file_path, 'w', encoding='utf-8') as f:
+    with open(report_file_path, 'w', encoding='utf-8') as f:
         json.dump(analytics_results, f, ensure_ascii=False, indent=4)
 
-    logger.info(f"Report successfully saved to {file_path}")
+    logger.info(f"Report successfully saved to {report_file_path}")
 
 
 # --- Main Pipeline Execution ---
@@ -217,19 +209,28 @@ def main():
     parser.add_argument("--step", choices=["extract", "transform", "load", "analytics", "full"], default="full")
     args = parser.parse_args()
 
-    api_url = API_URL
-    raw_file = None
-    processed_file = None
+    # Create file paths here so that the main function is
+    # responsible for managing the file system.
+    today_str = datetime.now().strftime('%Y-%m-%d')
+    raw_dir = os.path.join(RAW_DIR, today_str)
+    processed_dir = os.path.join(PROCESSED_DIR, today_str)
+    reports_dir = 'reports'
+
+    os.makedirs(raw_dir, exist_ok=True)
+    os.makedirs(processed_dir, exist_ok=True)
+    os.makedirs(reports_dir, exist_ok=True)
+
+    raw_file = os.path.join(raw_dir, 'response.json')
+    processed_file = os.path.join(processed_dir, 'data.parquet')
+    report_file = os.path.join(reports_dir, REPORT_NAME)
+
     load_success = False
 
     if args.step in ["extract", "full"]:
-        raw_file = extract_data(api_url)
+        raw_file = extract_data(API_URL, raw_file)
 
     if args.step in ["transform", "full"]:
-        if not raw_file:
-            today_str = datetime.now().strftime('%Y-%m-%d')
-            raw_file = os.path.join(RAW_DIR, today_str, 'response.json')
-        processed_file = transform_data(raw_file)
+        processed_file = transform_data(raw_file, processed_file)
 
     if args.step in ["load", "full"]:
         if processed_file:
@@ -237,10 +238,8 @@ def main():
 
     if args.step in ["analytics", "full"] and load_success:
         analytics_results = run_analytics()
-        export_report(analytics_results, report_name=REPORT_NAME)
+        export_report(analytics_results, report_file_path=report_file)
 
 
 if __name__ == "__main__":
     main()
-
-
